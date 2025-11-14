@@ -1,0 +1,21 @@
+[pymine]
+name = "pymine-edu"
+version = "0.0.1"
+authors = [
+  { name="Fash & Ofoha", email="fashjr@icloud.com" },
+]
+description = "A python package"
+readme = "README.md"
+requires-python = ">=3.8"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "requests",
+    "numpy",
+]
+license = "MIT"
+license-files = [
+    "LICENSE",
+]
