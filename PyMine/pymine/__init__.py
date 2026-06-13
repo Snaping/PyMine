@@ -13,6 +13,19 @@ Core features:
 # Import Key Classes & Functions
 # -------------------------------
 
+# Exceptions
+from .exceptions import (
+    PyMineError,
+    DataValidationError,
+    DimensionMismatchError,
+    NotFittedError,
+    ConvergenceError,
+    InvalidParameterError
+)
+
+# Dataset
+from .dataset import Dataset
+
 # Classifiers
 from .classifiers import (
     DecisionTreeClassifier,
@@ -25,7 +38,8 @@ from .classifiers import (
 from .clustering import (
     KMeans,
     HierarchicalClustering,
-    DBSCAN
+    DBSCAN,
+    elbow_method
 )
 
 # Anomaly Detection
@@ -57,6 +71,8 @@ from .evaluation import (
     f1_score,
     confusion_matrix,
     silhouette_score,
+    calinski_harabasz_index,
+    inertia,
     explain_confusion,
     explain_score,
     what_if_change_prediction
@@ -74,14 +90,21 @@ from .utils import (
 # -------------------------------
 # PyMine Version Info
 # -------------------------------
-__version__ = '0.1.0'
+__version__ = '0.2.0'
 __author__ = 'Fash'
 __all__ = [
+    # Exceptions
+    'PyMineError', 'DataValidationError', 'DimensionMismatchError',
+    'NotFittedError', 'ConvergenceError', 'InvalidParameterError',
+
+    # Dataset
+    'Dataset',
+
     # Classifiers
     'DecisionTreeClassifier', 'NaiveBayesClassifier', 'LogisticRegressionClassifier', 'KNNClassifier',
 
     # Clustering
-    'KMeans', 'HierarchicalClustering', 'DBSCAN',
+    'KMeans', 'HierarchicalClustering', 'DBSCAN', 'elbow_method',
 
     # Anomaly Detection
     'ZScoreAnomaly', 'LOFAnomaly',
@@ -94,7 +117,8 @@ __all__ = [
 
     # Evaluation
     'accuracy_score', 'precision_score', 'recall_score', 'f1_score',
-    'confusion_matrix', 'silhouette_score', 'explain_confusion', 'explain_score', 'what_if_change_prediction',
+    'confusion_matrix', 'silhouette_score', 'calinski_harabasz_index', 'inertia',
+    'explain_confusion', 'explain_score', 'what_if_change_prediction',
 
     # Utils
     'train_test_split', 'z_score_normalize', 'entropy', 'gini'

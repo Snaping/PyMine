@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//home/user/**)",
+      "Read(//d//**)",
+      "Bash(python3:*)",
+      "Bash(where python:*)",
+      "Bash(py:*)",
+      "Bash(printf 'import pathlib\\\\nNL = chr\\(10\\)\\\\nQ = chr\\(39\\)\\\\nBT = chr\\(96\\)\\\\nDQ = chr\\(34\\)\\\\np = pathlib.Path\\(r\"\"C:\\\\\\\\Users\\\\\\\\HUAWEI\\\\\\\\.claude\\\\\\\\plans\\\\\\\\eager-baking-widget-agent-a06c3b51d50cbb29d.md\"\"\\)\\\\n\\\\nL = []\\\\na = L.append\\\\n\\\\n')",
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(python -m pytest tests/ -v --tb=short)",
+      "Bash(python tests/test_classifiers.py)",
+      "Bash(python -m pip install -e . -q)",
+      "Bash(python tests/test_clustering.py)",
+      "Bash(python tests/test_evaluation.py)",
+      "Bash(python tests/test_utils.py)",
+      "Bash(python tests/test_association.py)",
+      "Bash(python tests/test_anomaly.py)",
+      "Bash(python tests/test_preprocessing.py)",
+      "Bash(python examples/decision_tree_demo.py)"
+    ]
+  }
+}

@@ -12,6 +12,8 @@ All functions are built with educational readability in mind.
 import math
 from collections import Counter
 
+from .exceptions import DataValidationError, DimensionMismatchError, InvalidParameterError
+
 # ================================
 # MATHEMATICAL / INFORMATION THEORY FUNCTIONS
 # ================================
@@ -154,18 +156,59 @@ def print_ascii_tree(node, depth=0):
 # ================================
 
 def check_consistent_lengths(X, y):
-    if len(X) != len(y):
-        raise ValueError("Mismatch in number of samples between X and y")
+    """确保 X 和 y 的样本数一致"""
+    n_x = len(X) if hasattr(X, '__len__') else len(list(X))
+    n_y = len(y) if hasattr(y, '__len__') else len(list(y))
+    if n_x != n_y:
+        raise DimensionMismatchError(
+            f"样本数量不匹配: X 有 {n_x} 个样本，y 有 {n_y} 个样本"
+        )
 
 def check_2d(X):
+    """确保 X 是二维结构（支持列表和 numpy 数组）"""
+    # numpy arrays have .ndim
+    if hasattr(X, 'ndim'):
+        if X.ndim < 2:
+            raise DataValidationError("X 必须是二维结构")
+        return
     if not all(isinstance(row, (list, tuple)) for row in X):
-        raise ValueError("X must be a 2D list or list of tuples")
+        raise DataValidationError("X 必须是二维列表或元组列表")
 
 def check_numerical(X):
-    for row in X:
-        for val in row:
+    """确保 X 中所有值为数值类型"""
+    for i, row in enumerate(X):
+        for j, val in enumerate(row):
             if not isinstance(val, (int, float)):
-                raise ValueError("All feature values must be numeric")
+                raise DataValidationError(
+                    f"特征值必须是数值类型，但在第 {i} 行第 {j} 列发现 {type(val).__name__}: {val}"
+                )
+
+def check_not_empty(X, name="数据集"):
+    """确保数据集不为空"""
+    if X is None:
+        raise DataValidationError(f"{name} 不能为 None")
+    if hasattr(X, '__len__') and len(X) == 0:
+        raise DataValidationError(f"{name} 不能为空")
+
+def check_fitted(model, method_name):
+    """确保模型已训练"""
+    from .exceptions import NotFittedError
+    if not hasattr(model, '_fitted') or not model._fitted:
+        raise NotFittedError(
+            f"在调用 {method_name}() 之前，请先调用 fit() 训练模型"
+        )
+
+def validate_parameter(value, name, valid_range=None, valid_types=None):
+    """通用参数校验"""
+    if valid_types and not isinstance(value, valid_types):
+        raise InvalidParameterError(
+            f"参数 {name} 必须是 {valid_types} 类型，但收到 {type(value).__name__}"
+        )
+    if valid_range is not None:
+        if value < valid_range[0] or value > valid_range[1]:
+            raise InvalidParameterError(
+                f"参数 {name} 必须在 {valid_range} 范围内，但收到 {value}"
+            )
 
 
 # ================================

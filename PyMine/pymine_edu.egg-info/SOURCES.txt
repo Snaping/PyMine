@@ -7,7 +7,9 @@ pymine/anomaly.py
 pymine/association.py
 pymine/classifiers.py
 pymine/clustering.py
+pymine/dataset.py
 pymine/evaluation.py
+pymine/exceptions.py
 pymine/preprocessing.py
 pymine/utils.py
 pymine_edu.egg-info/PKG-INFO
