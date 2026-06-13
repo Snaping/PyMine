@@ -9,6 +9,8 @@ import math
 from collections import defaultdict, Counter
 from itertools import combinations, chain
 
+from .exceptions import InvalidParameterError, DataValidationError, NotFittedError
+
 class BaseAssociation:
     def fit(self, transactions, min_support): ...
     def generate_rules(self, min_confidence): ...
@@ -32,6 +34,12 @@ class Apriori(BaseAssociation):
         return [tuple(sorted(c)) for c in combinations(items, k)]
 
     def fit(self, transactions, min_support=0.5):
+        if not 0.0 <= min_support <= 1.0:
+            raise InvalidParameterError("min_support must be in the range [0, 1].")
+        if not transactions:
+            raise DataValidationError(
+                "transactions is empty; expected at least one transaction."
+            )
         self.transactions = transactions
         item_counts = Counter(item for t in transactions for item in t)
         n = len(transactions)
@@ -62,6 +70,15 @@ class Apriori(BaseAssociation):
             print(f"Final frequent itemsets: {self.frequent_itemsets}")
 
     def generate_rules(self, min_confidence=0.7):
+        if not 0.0 <= min_confidence <= 1.0:
+            raise InvalidParameterError(
+                "min_confidence must be in the range [0, 1]."
+            )
+        if not hasattr(self, "transactions"):
+            raise NotFittedError(
+                "This Apriori instance is not fitted yet. Call 'fit' with "
+                "transactions before generating rules."
+            )
         self.rules = []
         for itemset in self.frequent_itemsets:
             if len(itemset) < 2:

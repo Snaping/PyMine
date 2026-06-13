@@ -7,6 +7,9 @@ import math
 import copy
 from collections import Counter
 
+from . import utils
+from .exceptions import InvalidParameterError
+
 class BaseTransformer:
     def fit(self, X): ...
     def transform(self, X): ...
@@ -21,10 +24,13 @@ class MinMaxScaler(BaseTransformer):
         self.maxs = []
 
     def fit(self, X):
+        X = utils.as_X(X)
         self.mins = [min(col) for col in zip(*X)]
         self.maxs = [max(col) for col in zip(*X)]
 
     def transform(self, X):
+        utils.check_fitted(self, "mins")
+        X = utils.as_X(X)
         return [[(x[i] - self.mins[i]) / (self.maxs[i] - self.mins[i] + 1e-8)
                  for i in range(len(x))] for x in X]
 
@@ -40,11 +46,14 @@ class ZScoreScaler(BaseTransformer):
         self.stds = []
 
     def fit(self, X):
+        X = utils.as_X(X)
         self.means = [sum(col) / len(col) for col in zip(*X)]
-        self.stds = [math.sqrt(sum((x - mean)**2 for x in col) / len(col)) 
+        self.stds = [math.sqrt(sum((x - mean)**2 for x in col) / len(col))
                      for col, mean in zip(zip(*X), self.means)]
 
     def transform(self, X):
+        utils.check_fitted(self, "means")
+        X = utils.as_X(X)
         return [[(x[i] - self.means[i]) / (self.stds[i] + 1e-8)
                  for i in range(len(x))] for x in X]
 
@@ -55,10 +64,17 @@ class ZScoreScaler(BaseTransformer):
 
 class SimpleImputer(BaseTransformer):
     def __init__(self, strategy='mean'):
+        if strategy not in ('mean', 'median', 'mode'):
+            raise InvalidParameterError(
+                "strategy must be 'mean', 'median', or 'mode'."
+            )
         self.strategy = strategy
         self.fill_values = []
 
     def fit(self, X):
+        utils.check_not_empty(X)
+        utils.check_2d(X)
+        utils.check_rectangular(X)
         for col in zip(*X):
             values = [x for x in col if x is not None]
             if self.strategy == 'mean':
@@ -74,9 +90,10 @@ class SimpleImputer(BaseTransformer):
                 most_common = Counter(values).most_common(1)[0][0]
                 self.fill_values.append(most_common)
             else:
-                raise ValueError("Unsupported strategy")
+                raise InvalidParameterError("Unsupported strategy")
 
     def transform(self, X):
+        utils.check_fitted(self, "fill_values")
         return [[self.fill_values[i] if x is None else x for i, x in enumerate(row)] for row in X]
 
     def explain(self, x, mode='text'):
@@ -91,11 +108,13 @@ class LabelEncoder(BaseTransformer):
         self.reverse_mapping = {}
 
     def fit(self, X):
+        utils.check_not_empty(X)
         unique_values = set(X)
         self.mapping = {val: i for i, val in enumerate(unique_values)}
         self.reverse_mapping = {i: val for val, i in self.mapping.items()}
 
     def transform(self, X):
+        utils.check_fitted(self, "mapping")
         return [self.mapping[val] for val in X]
 
     def inverse_transform(self, X):
@@ -109,9 +128,11 @@ class OneHotEncoder(BaseTransformer):
         self.unique_values = []
 
     def fit(self, X):
+        utils.check_not_empty(X)
         self.unique_values = list(set(X))
 
     def transform(self, X):
+        utils.check_fitted(self, "unique_values")
         return [[1 if x == val else 0 for val in self.unique_values] for x in X]
 
     def explain(self, x, mode='text'):

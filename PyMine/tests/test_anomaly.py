@@ -1,38 +1,70 @@
-# tests/test_anomaly.py
-import numpy as np
-import pandas as pd
-from sklearn.preprocessing import StandardScaler
+"""Pure-Python unittest coverage for pymine.anomaly (no numpy)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from pymine.anomaly import ZScoreAnomaly, LOFAnomaly
+from pymine.exceptions import NotFittedError, InvalidParameterError
 
-# Load Iris.csv from tests folder
-df = pd.read_csv("tests/Iris.csv")
 
-# Drop non-feature columns if present (like Id or Species)
-X = df.drop(columns=[col for col in df.columns if col.lower() in ['id', 'species']]).values
+class TestZScoreAnomaly(unittest.TestCase):
+    def setUp(self):
+        # Tight cluster around zero — anything far away is an outlier.
+        self.train = [[0.0], [0.1], [-0.1], [0.05], [-0.05],
+                      [0.02], [-0.02], [0.03]]
+        self.model = ZScoreAnomaly(threshold=3)
+        self.model.fit(self.train)
 
-# Scale the features
-scaler = StandardScaler()
-X_scaled = scaler.fit_transform(X)
+    def test_flags_outlier(self):
+        self.assertEqual(self.model.predict([[10.0]])[0], 1)
 
-# Sample data point
-sample = X_scaled[0]
+    def test_passes_inlier(self):
+        self.assertEqual(self.model.predict([[0.0]])[0], 0)
 
-print("\n=== Z-SCORE ANOMALY DETECTOR ===")
-z_model = ZScoreAnomaly(threshold=2.5, mode='student', verbose=True)
-z_model.fit(X_scaled)
-z_preds = z_model.predict(X_scaled)
-print("Sample prediction:", z_model.predict([sample])[0])
-print(z_model.explain(sample, mode='text'))
-print(z_model.explain(sample, mode='pseudocode'))
-print(z_model.explain_prediction(z_preds[0]))
-print(z_model.what_if(sample, 2, sample[2] + 3))  # simulate change in one feature
+    def test_predict_before_fit(self):
+        with self.assertRaises(NotFittedError):
+            ZScoreAnomaly().predict([[1.0]])
 
-print("\n=== LOF ANOMALY DETECTOR ===")
-lof_model = LOFAnomaly(k=5, threshold=1.5, mode='student', verbose=True)
-lof_model.fit(X_scaled)
-lof_preds = lof_model.predict(X_scaled)
-print("Sample prediction:", lof_model.predict([sample])[0])
-print(lof_model.explain(sample, mode='text'))
-print(lof_model.explain(sample, mode='pseudocode'))
-print(lof_model.explain_prediction(lof_preds[0]))
-print(lof_model.what_if(sample, 2, sample[2] + 3))  # simulate change in one feature
+    def test_bad_threshold(self):
+        with self.assertRaises(InvalidParameterError):
+            ZScoreAnomaly(threshold=0)
+
+    def test_what_if_keys(self):
+        result = self.model.what_if([0.0], 0, 10.0)
+        self.assertIn("changed", result)
+        self.assertIn("new_prediction", result)
+
+
+class TestLOFAnomaly(unittest.TestCase):
+    def setUp(self):
+        self.X = [[0, 0], [0, 1], [1, 0], [1, 1], [10, 10]]
+        self.model = LOFAnomaly(k=3, threshold=1.5)
+        self.model.fit(self.X)
+
+    def test_predict_returns_binary_labels(self):
+        labels = self.model.predict(self.X)
+        self.assertEqual(len(labels), len(self.X))
+        self.assertTrue(all(v in (0, 1) for v in labels))
+
+    def test_predict_before_fit(self):
+        with self.assertRaises(NotFittedError):
+            LOFAnomaly().predict([[1, 2]])
+
+    def test_bad_k(self):
+        with self.assertRaises(InvalidParameterError):
+            LOFAnomaly(k=0)
+
+    def test_bad_threshold(self):
+        with self.assertRaises(InvalidParameterError):
+            LOFAnomaly(threshold=0)
+
+    def test_what_if_keys(self):
+        result = self.model.what_if([0, 0], 0, 10)
+        self.assertIn("changed", result)
+
+
+if __name__ == "__main__":
+    unittest.main()

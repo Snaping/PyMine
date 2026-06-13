@@ -20,10 +20,19 @@ setup(
         'License :: OSI Approved :: MIT License',
     ],
     python_requires='>=3.7',
-    install_requires=[
-        'numpy>=1.21',
-        'pandas>=1.3',
-    ],
+    install_requires=[],
+    extras_require={
+        'numpy': ['numpy>=1.21'],
+        'dev': [
+            'pytest>=7.0',
+            'black>=23.0',
+            'flake8>=5.0',
+            'mypy>=1.0',
+            'build>=1.3',
+            'twine>=6.0',
+            'readme-renderer>=35.0',
+        ],
+    },
     include_package_data=True,
     project_urls={
         'Documentation': 'https://github.com/fashjr/pymine/wiki',

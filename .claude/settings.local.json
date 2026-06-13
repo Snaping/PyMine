@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m py_compile pymine/exceptions.py pymine/utils.py)",
+      "Bash(python -m py_compile pymine/dataset.py)",
+      "Bash(python -c \":*)",
+      "Bash(python -m py_compile pymine/classifiers.py)",
+      "Bash(python -c \"import pymine; print\\(''OK'', pymine.Dataset, pymine.PyMineError, pymine.calinski_harabasz_score, pymine.elbow_method, pymine.recommend_k\\)\")",
+      "Bash(python -m unittest discover -s tests -v)"
+    ]
+  }
+}

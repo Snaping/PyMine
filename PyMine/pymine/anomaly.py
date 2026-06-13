@@ -3,10 +3,12 @@ PyMine Anomaly Detection Module with Explainability, What-if Analysis, and Teach
 Author: Ofoha
 """
 
-import numpy as np
 import math
 from statistics import mean, stdev
 from collections import Counter
+
+from . import utils
+from .exceptions import InvalidParameterError
 
 class BaseAnomalyDetector:
     def fit(self, X): ...
@@ -18,6 +20,8 @@ class BaseAnomalyDetector:
 
 class ZScoreAnomaly(BaseAnomalyDetector):
     def __init__(self, threshold=3, mode='default', verbose=False):
+        if threshold <= 0:
+            raise InvalidParameterError("threshold must be > 0.")
         self.threshold = threshold
         self.mode = mode
         self.verbose = verbose
@@ -25,6 +29,7 @@ class ZScoreAnomaly(BaseAnomalyDetector):
         self.stds = []
 
     def fit(self, X):
+        X = utils.as_X(X)
         self.means = [mean(col) for col in zip(*X)]
         self.stds = [stdev(col) or 1e-8 for col in zip(*X)]
         if self.verbose or self.mode == 'student':
@@ -32,6 +37,8 @@ class ZScoreAnomaly(BaseAnomalyDetector):
             print("[ZScoreAnomaly] Feature STDs:", self.stds)
 
     def predict(self, X):
+        utils.check_fitted(self, "means")
+        X = utils.as_X(X)
         labels = []
         for x in X:
             outlier = any(abs(x[i] - self.means[i]) / self.stds[i] > self.threshold for i in range(len(x)))
@@ -69,6 +76,10 @@ class ZScoreAnomaly(BaseAnomalyDetector):
 
 class LOFAnomaly(BaseAnomalyDetector):
     def __init__(self, k=5, threshold=1.5, mode='default', verbose=False):
+        if not isinstance(k, int) or k < 1:
+            raise InvalidParameterError("k must be an int >= 1.")
+        if threshold <= 0:
+            raise InvalidParameterError("threshold must be > 0.")
         self.k = k
         self.threshold = threshold
         self.X_train = []
@@ -79,10 +90,11 @@ class LOFAnomaly(BaseAnomalyDetector):
         return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
     def fit(self, X):
-        self.X_train = X[:]
+        X = utils.as_X(X)
+        self.X_train = [list(row) for row in X]
 
     def _local_density(self, x):
-        distances = sorted([self._distance(x, xi) for xi in self.X_train if not np.array_equal(xi, x)])
+        distances = sorted([self._distance(x, xi) for xi in self.X_train if xi != x])
         neighbors = distances[:self.k]
         return 1 / (sum(neighbors) / self.k + 1e-8)
 
@@ -94,6 +106,8 @@ class LOFAnomaly(BaseAnomalyDetector):
         return sum(nd / ld_x for nd in neighbor_densities) / len(neighbor_densities)
 
     def predict(self, X):
+        utils.check_fitted(self, "X_train")
+        X = utils.as_X(X)
         return [1 if self._lof_score(x) > self.threshold else 0 for x in X]
 
     def explain(self, x, mode='text'):

@@ -1,58 +1,65 @@
-# tests/test_association.py
+"""Pure-Python unittest coverage for pymine.association (Apriori)."""
 
-import pandas as pd
-from sklearn.preprocessing import KBinsDiscretizer
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from pymine.association import Apriori
+from pymine.exceptions import NotFittedError, InvalidParameterError
 
-print("\n=== ASSOCIATION RULE MINING WITH IRIS DATASET ===")
 
-# Load the Iris.csv file from the tests folder
-df = pd.read_csv("tests/Iris.csv")
+class TestApriori(unittest.TestCase):
+    def setUp(self):
+        self.transactions = [
+            ["milk", "bread"],
+            ["milk", "bread", "butter"],
+            ["milk", "bread"],
+            ["bread", "butter"],
+            ["milk", "bread", "butter"],
+        ]
+        self.model = Apriori()
+        self.model.fit(self.transactions, min_support=0.5)
 
-# Drop ID column if present
-if 'Id' in df.columns:
-    df.drop(columns=['Id'], inplace=True)
+    def test_frequent_itemsets_found(self):
+        self.assertIn(("bread",), self.model.frequent_itemsets)
+        self.assertIn(("milk",), self.model.frequent_itemsets)
 
-# Discretize continuous features into bins to make them categorical (necessary for Apriori)
-features = df.drop(columns=['Species'])
-kbins = KBinsDiscretizer(n_bins=3, encode='ordinal', strategy='uniform')
-binned_features = kbins.fit_transform(features)
+    def test_rules_generated(self):
+        rules = self.model.generate_rules(min_confidence=0.7)
+        self.assertTrue(len(rules) > 0)
+        self.assertTrue(any(r["consequent"] == ("bread",) for r in rules))
 
-# Map bins to string labels
-binned_df = pd.DataFrame(binned_features, columns=features.columns)
-binned_df = binned_df.astype(int).astype(str)
+    def test_explain_frequent(self):
+        out = self.model.explain(("bread",))
+        self.assertIn("frequent", out)
 
-# Convert each row into a transaction (e.g., 'sepal_length=low')
-transactions = []
-for i, row in binned_df.iterrows():
-    t = [f"{col}={val}" for col, val in row.items()]
-    t.append(f"species={df['Species'].iloc[i]}")  # include class label as item
-    transactions.append(t)
+    def test_explain_not_frequent(self):
+        self.assertIn("not frequent", self.model.explain(("eggs",)))
 
-# Initialize and train the Apriori model
-model = Apriori(mode='student', verbose=True)
-model.fit(transactions, min_support=0.4)
+    def test_what_if_keys(self):
+        result = self.model.what_if(["milk"], "bread")
+        for key in ("original_transaction", "modified_transaction",
+                    "newly_triggered_rules"):
+            self.assertIn(key, result)
 
-# Generate association rules
-rules = model.generate_rules(min_confidence=0.7)
 
-# Test explanation of a frequent itemset
-if model.frequent_itemsets:
-    sample_itemset = model.frequent_itemsets[0]
-    print("\nExplain Frequent Itemset:")
-    print(model.explain(sample_itemset))
-    print(model.explain(sample_itemset, mode='pseudocode'))
+class TestAprioriValidation(unittest.TestCase):
+    def test_rules_before_fit(self):
+        with self.assertRaises(NotFittedError):
+            Apriori().generate_rules()
 
-# Test explanation of a sample rule
-if rules:
-    print("\nExplain Prediction:")
-    print(model.explain_prediction(rules[0]))
+    def test_bad_min_support(self):
+        with self.assertRaises(InvalidParameterError):
+            Apriori().fit([["a"]], min_support=1.5)
 
-# Test what-if analysis
-sample_transaction = transactions[0][:-1]  # remove label to simulate new customer
-added_item = 'species=Iris-setosa'
-print("\nWhat-If Analysis:")
-what_if_result = model.what_if(sample_transaction, added_item)
-print(what_if_result)
+    def test_bad_min_confidence(self):
+        model = Apriori()
+        model.fit([["a", "b"], ["a", "b"]], min_support=0.5)
+        with self.assertRaises(InvalidParameterError):
+            model.generate_rules(min_confidence=2.0)
 
-print("\n=== ASSOCIATION TEST COMPLETED ===")
+
+if __name__ == "__main__":
+    unittest.main()

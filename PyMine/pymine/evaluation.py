@@ -8,13 +8,25 @@ and student-focused verbose logging for transparency.
 from collections import Counter
 import math
 
+from . import utils
+from .exceptions import InvalidParameterError
+
+
+def _check_pair(y_true, y_pred):
+    """Validate that two label sequences are non-empty and of equal length."""
+    utils.check_not_empty(y_true)
+    utils.check_consistent_lengths(y_true, y_pred)
+
+
 # ---------------------------- Classification Metrics ----------------------------
 
 def accuracy_score(y_true, y_pred):
+    _check_pair(y_true, y_pred)
     correct = sum(yt == yp for yt, yp in zip(y_true, y_pred))
     return correct / len(y_true)
 
 def precision_score(y_true, y_pred, average='macro'):
+    _check_pair(y_true, y_pred)
     labels = set(y_true)
     precisions = []
     for label in labels:
@@ -24,6 +36,7 @@ def precision_score(y_true, y_pred, average='macro'):
     return sum(precisions) / len(precisions)
 
 def recall_score(y_true, y_pred, average='macro'):
+    _check_pair(y_true, y_pred)
     labels = set(y_true)
     recalls = []
     for label in labels:
@@ -38,6 +51,7 @@ def f1_score(y_true, y_pred, average='macro'):
     return 2 * precision * recall / (precision + recall + 1e-8)
 
 def confusion_matrix(y_true, y_pred):
+    _check_pair(y_true, y_pred)
     labels = sorted(set(y_true + y_pred))
     matrix = {label: {l: 0 for l in labels} for label in labels}
     for yt, yp in zip(y_true, y_pred):
@@ -47,6 +61,9 @@ def confusion_matrix(y_true, y_pred):
 # ---------------------------- Clustering Metrics ----------------------------
 
 def silhouette_score(X, labels):
+    X = utils.as_X(X)
+    utils.check_consistent_lengths(X, labels)
+
     def euclidean(a, b):
         return math.sqrt(sum((ai - bi) ** 2 for ai, bi in zip(a, b)))
 
@@ -76,6 +93,46 @@ def silhouette_score(X, labels):
         scores.append(score)
 
     return sum(scores) / len(scores)
+
+
+def calinski_harabasz_score(X, labels):
+    """Calinski-Harabasz index (variance-ratio criterion); higher is better.
+
+    Ratio of between-cluster to within-cluster dispersion, scaled by the
+    degrees of freedom::
+
+        CH = (B / (k - 1)) / (W / (n - k))
+
+    where ``k`` is the number of clusters and ``n`` the number of samples.
+    Requires ``2 <= k < n``.
+    """
+    X = utils.as_X(X)
+    utils.check_consistent_lengths(X, labels)
+    n = len(X)
+
+    clusters = {}
+    for point, lab in zip(X, labels):
+        clusters.setdefault(lab, []).append(point)
+    k = len(clusters)
+    if k < 2 or k >= n:
+        raise InvalidParameterError(
+            "calinski_harabasz_score requires at least 2 clusters and more "
+            f"samples than clusters (got k={k}, n={n})."
+        )
+
+    overall = [sum(col) / n for col in zip(*X)]
+    between = 0.0
+    within = 0.0
+    for points in clusters.values():
+        nc = len(points)
+        centroid = [sum(col) / nc for col in zip(*points)]
+        between += nc * sum((c - o) ** 2 for c, o in zip(centroid, overall))
+        for p in points:
+            within += sum((pi - ci) ** 2 for pi, ci in zip(p, centroid))
+    if within == 0.0:
+        return float('inf')
+    return (between / (k - 1)) / (within / (n - k))
+
 
 # ---------------------------- Explainable Interface ----------------------------
 

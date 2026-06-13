@@ -1,21 +1,15 @@
-[pymine]
-name = "pymine-edu"
-version = "0.0.1"
-authors = [
-  { name="Fash & Ofoha", email="fashjr@icloud.com" },
-]
-description = "A python package"
-readme = "README.md"
-requires-python = ">=3.8"
-classifiers = [
-    "Programming Language :: Python :: 3",
-    "Operating System :: OS Independent",
-]
-dependencies = [
-    "requests",
-    "numpy",
-]
-license = "MIT"
-license-files = [
-    "LICENSE",
-]
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# Project metadata (name, version, classifiers, etc.) is declared in setup.py.
+#
+# PyMine's core library has NO required runtime dependencies — it is pure Python.
+# NumPy is an OPTIONAL extra, used only for Dataset NumPy interop
+# (Dataset.to_numpy / Dataset.from_numpy):
+#
+#     pip install "pymine-edu[numpy]"
+#
+# Development / testing / packaging tools:
+#
+#     pip install "pymine-edu[dev]"
